@@ -67,9 +67,7 @@ class OrderRepository:
         page: int = 1,
         per_page: int = 20,
     ) -> tuple[list[Order], int]:
-        base = select(Order).options(
-            selectinload(Order.items).selectinload(OrderItem.product),
-        )
+        base = select(Order)
 
         if user_id is not None:
             base = base.where(Order.user_id == user_id)
@@ -78,11 +76,17 @@ class OrderRepository:
         if status is not None:
             base = base.where(Order.status == status)
 
-        count_q = select(func.count()).select_from(base.order_by(None).subquery())
+        # Optimization: Avoid subquery for counting total records
+        count_q = base.with_only_columns(func.count()).order_by(None)
         total: int = (await self._session.execute(count_q)).scalar_one()
 
         offset = (page - 1) * per_page
-        rows_stmt = base.order_by(Order.created_at.desc()).offset(offset).limit(per_page)
+        rows_stmt = (
+            base.options(selectinload(Order.items).selectinload(OrderItem.product))
+            .order_by(Order.created_at.desc())
+            .offset(offset)
+            .limit(per_page)
+        )
         rows = (await self._session.execute(rows_stmt)).scalars().unique().all()
 
         return list(rows), total
@@ -98,9 +102,7 @@ class OrderRepository:
         result = await self._session.execute(stmt)
         return result.scalars().first()
 
-    async def update_order_status(
-        self, order_id: uuid.UUID, new_status: str
-    ) -> Order:
+    async def update_order_status(self, order_id: uuid.UUID, new_status: str) -> Order:
         order = await self.get_order(order_id)
         if order is None:
             raise NotFoundError("Order")
@@ -112,9 +114,7 @@ class OrderRepository:
 
         allowed = VALID_TRANSITIONS.get(order.status.value, set())
         if target.value not in allowed:
-            raise ValidationError(
-                f"Cannot transition from {order.status.value} to {target.value}"
-            )
+            raise ValidationError(f"Cannot transition from {order.status.value} to {target.value}")
 
         order.status = target
         await self._session.flush()
