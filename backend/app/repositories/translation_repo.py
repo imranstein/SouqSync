@@ -27,25 +27,19 @@ class TranslationRepository:
     ) -> dict[str, str]:
         """Platform-wide first, then tenant overrides. tenant_id=None means platform only."""
         # Platform-wide (tenant_id IS NULL)
-        stmt_platform = (
-            select(Translation.key, Translation.value)
-            .where(
-                Translation.language_id == language_id,
-                Translation.namespace == namespace,
-                Translation.tenant_id.is_(None),
-            )
+        stmt_platform = select(Translation.key, Translation.value).where(
+            Translation.language_id == language_id,
+            Translation.namespace == namespace,
+            Translation.tenant_id.is_(None),
         )
         result = await self._session.execute(stmt_platform)
         out = {row[0]: row[1] for row in result.all()}
         # Tenant overrides (if tenant_id provided)
         if tenant_id is not None:
-            stmt_tenant = (
-                select(Translation.key, Translation.value)
-                .where(
-                    Translation.language_id == language_id,
-                    Translation.tenant_id == tenant_id,
-                    Translation.namespace == namespace,
-                )
+            stmt_tenant = select(Translation.key, Translation.value).where(
+                Translation.language_id == language_id,
+                Translation.tenant_id == tenant_id,
+                Translation.namespace == namespace,
             )
             result_tenant = await self._session.execute(stmt_tenant)
             for row in result_tenant.all():

@@ -86,11 +86,7 @@ class ProductRepository:
 
     async def delete_product(self, product_id: uuid.UUID) -> bool:
         """Soft-delete: set is_active=False."""
-        stmt = (
-            update(Product)
-            .where(Product.id == product_id, Product.is_active.is_(True))
-            .values(is_active=False)
-        )
+        stmt = update(Product).where(Product.id == product_id, Product.is_active.is_(True)).values(is_active=False)
         result = await self._session.execute(stmt)
         await self._session.flush()
         return result.rowcount > 0  # type: ignore[return-value]
