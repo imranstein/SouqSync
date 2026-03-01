@@ -375,6 +375,7 @@ export default function InventoryPage() {
                             onClick={() => openEditModal(p)}
                             className="rounded-md p-1.5 text-gray-400 transition hover:bg-primary/10 hover:text-primary"
                             title="Edit"
+                            aria-label={`Edit ${p.name}`}
                           >
                             <EditIcon />
                           </button>
@@ -382,6 +383,7 @@ export default function InventoryPage() {
                             onClick={() => setDeleteTarget(p)}
                             className="rounded-md p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
                             title="Delete"
+                            aria-label={`Delete ${p.name}`}
                           >
                             <TrashIcon />
                           </button>
@@ -472,7 +474,7 @@ export default function InventoryPage() {
                 </select>
               </Field>
 
-              {formError && <p className="text-sm text-red-600">{formError}</p>}
+              {formError && <p role="alert" aria-live="polite" className="text-sm text-red-600">{formError}</p>}
 
               <div className="flex justify-end gap-3 pt-2">
                 <button
